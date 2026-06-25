@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Data Analysis Tool</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 550px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .form-group {
+            margin-bottom: 25px;
+        }
+        label {
+            display: block;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        .file-upload-wrapper {
+            position: relative;
+            border: 2px dashed #ddd;
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .file-upload-wrapper:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+        .file-upload-wrapper input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .file-icon { font-size: 48px; }
+        .file-text { color: #888; margin-top: 10px; }
+        .file-name { color: #667eea; font-weight: 600; margin-top: 5px; display: none; }
+        input[type="text"], input[type="date"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        input[type="text"]:focus, input[type="date"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .date-hint {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+        .btn-submit {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+        .btn-submit:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .error {
+            background: #fee;
+            color: #c00;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #c00;
+        }
+        .supported-formats {
+            text-align: center;
+            color: #999;
+            font-size: 12px;
+            margin-top: 15px;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 15px;
+        }
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Data Analysis Tool</h1>
+        <p class="subtitle">Upload your Excel file and get a detailed patient summary</p>
+        
+        {% if error %}
+        <div class="error">⚠️ {{ error }}</div>
+        {% endif %}
+        
+        <form id="uploadForm" action="/upload" method="post" enctype="multipart/form-data">
+            <div class="form-group">
+                <label>📁 Select Excel File</label>
+                <div class="file-upload-wrapper" id="fileDropZone">
+                    <div class="file-icon">📄</div>
+                    <div class="file-text">Click or drag & drop your Excel file here</div>
+                    <div class="file-name" id="fileName"></div>
+                    <input type="file" name="file" accept=".xlsx,.xls" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>📅 Enter Date (DD/MM/YYYY)</label>
+                <input type="text" name="date" placeholder="e.g., 25/06/2026" required>
+                <div class="date-hint">Format: Day/Month/Year (e.g., 25/06/2026)</div>
+            </div>
+            
+            <button type="submit" class="btn-submit" id="submitBtn">🚀 Analyze Data</button>
+        </form>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 10px; color: #666;">Processing your data...</p>
+        </div>
+        
+        <div class="supported-formats">Supported formats: .xlsx, .xls</div>
+    </div>
+    
+    <script>
+        document.getElementById('fileDropZone').addEventListener('change', function(e) {
+            const file = this.querySelector('input[type="file"]').files[0];
+            const fileName = document.getElementById('fileName');
+            if (file) {
+                fileName.textContent = '📎 ' + file.name;
+                fileName.style.display = 'block';
+            } else {
+                fileName.style.display = 'none';
+            }
+        });
+        
+        document.getElementById('uploadForm').addEventListener('submit', function(e) {
+            document.getElementById('submitBtn').disabled = true;
+            document.getElementById('submitBtn').textContent = '⏳ Processing...';
+            document.getElementById('loading').style.display = 'block';
+        });
+    </script>
+</body>
+</html>
